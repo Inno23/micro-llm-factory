@@ -1,0 +1,136 @@
+{
+ "about": "Bytes of held-out test text per token. GPT-4 = cl100k_base (100,277 entries) and GPT-4o = o200k_base, counted with js-tiktoken 1.x. Control tags removed from the niche text. real = 758 public documents (edu_stem_tutor__real test split).",
+ "measured": "2026-12-21",
+ "rows": {
+  "real": {
+   "docs": 758,
+   "bytes": 4015325,
+   "ours": {
+    "4096": 1210347,
+    "8192": 1076425,
+    "16384": 988243,
+    "32768": 926457
+   },
+   "cl100k": 861327,
+   "o200k": 849679
+  },
+  "sunny_owl_puzzles": {
+   "docs": 3176,
+   "bytes": 802056,
+   "ours": {
+    "1042": 364304
+   },
+   "cl100k": 269583,
+   "o200k": 268554
+  },
+  "edu_stem_tutor": {
+   "docs": 1847,
+   "bytes": 198071,
+   "ours": {
+    "524": 115454
+   },
+   "cl100k": 96832,
+   "o200k": 97112
+  },
+  "dental_clinic_soap": {
+   "docs": 1598,
+   "bytes": 550713,
+   "ours": {
+    "512": 158285
+   },
+   "cl100k": 169106,
+   "o200k": 166226
+  },
+  "ecom_sku_logs": {
+   "docs": 3895,
+   "bytes": 820629,
+   "ours": {
+    "719": 376148
+   },
+   "cl100k": 303756,
+   "o200k": 302266
+  },
+  "industrial_cnc_plc": {
+   "docs": 1972,
+   "bytes": 423719,
+   "ours": {
+    "662": 174743
+   },
+   "cl100k": 141113,
+   "o200k": 141280
+  },
+  "freight_customs_bol": {
+   "docs": 3255,
+   "bytes": 823367,
+   "ours": {
+    "8192": 306449
+   },
+   "cl100k": 264337,
+   "o200k": 256325
+  },
+  "insurance_claims_diff": {
+   "docs": 3209,
+   "bytes": 1148538,
+   "ours": {
+    "609": 492844
+   },
+   "cl100k": 402749,
+   "o200k": 402773
+  },
+  "vet_clinic_soap": {
+   "docs": 1578,
+   "bytes": 689649,
+   "ours": {
+    "656": 215871
+   },
+   "cl100k": 215434,
+   "o200k": 213807
+  },
+  "sql_schema_copilots": {
+   "docs": 3146,
+   "bytes": 986281,
+   "ours": {
+    "723": 244574
+   },
+   "cl100k": 220541,
+   "o200k": 220267
+  }
+ },
+ "sample": {
+  "niche": "dental_clinic_soap",
+  "text": "caries #14 MO, OH fair, prophy, fl varnish",
+  "gpt4": [
+   "c",
+   "aries",
+   " #",
+   "14",
+   " MO",
+   ",",
+   " OH",
+   " fair",
+   ",",
+   " pro",
+   "phy",
+   ",",
+   " fl",
+   " var",
+   "nish"
+  ],
+  "ours": [
+   "c",
+   "aries",
+   " #",
+   "1",
+   "4",
+   " MO",
+   ",",
+   " OH",
+   " fair",
+   ",",
+   " prophy",
+   ",",
+   " fl",
+   " varnish"
+  ]
+ }
+}

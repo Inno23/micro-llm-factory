@@ -1,0 +1,410 @@
+{
+ "device": "NVIDIA GeForce GTX 1080",
+ "plan": {
+  "steps": 250,
+  "batch": 12,
+  "grpo_steps": 4,
+  "eval_n": 60,
+  "val_batches": 10,
+  "estimate_minutes": 12.2,
+  "speed": {
+   "baseline": 29644,
+   "muon_moe": 24275,
+   "curriculum_grpo": 29644
+  }
+ },
+ "comparisons": [
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "muon_moe",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "accuracy": {
+    "n": 3,
+    "control": 0.4537037037037037,
+    "treated": 0.9685185185185184,
+    "diff": 0.5148148148148148,
+    "diffs": [
+     0.6166666666666667,
+     0.6166666666666667,
+     0.3111111111111111
+    ],
+    "t": 5.054545454545454,
+    "p_t": 0.036983603049587935,
+    "ci95": [
+     0.07658166641440656,
+     0.9530479632152231
+    ],
+    "d": 2.918243178813017,
+    "g": 1.6675675307502955,
+    "p_wilcoxon": 0.25,
+    "p_signflip": 0.25,
+    "min_p_wilcoxon": 0.25,
+    "p_t_holm": 0.07396720609917587
+   },
+   "val_loss": {
+    "n": 3,
+    "control": 0.08235515852769215,
+    "treated": 0.016984209480384985,
+    "diff": -0.06537094904730718,
+    "diffs": [
+     -0.07630070000886918,
+     -0.07722498932853342,
+     -0.04258715780451894
+    ],
+    "t": -5.736799904589112,
+    "p_t": 0.029066810675313855,
+    "ci95": [
+     -0.11439976250473849,
+     -0.016342135589875885
+    ],
+    "d": -3.312142969201543,
+    "g": -1.8926531252580245,
+    "p_wilcoxon": 0.25,
+    "p_signflip": 0.25,
+    "min_p_wilcoxon": 0.25,
+    "p_t_holm": 0.05813362135062771
+   },
+   "bootstrap95": [
+    0.3277777777777778,
+    0.6444444444444445
+   ],
+   "items": 180,
+   "minutes": [
+    0.8833333333333333,
+    1.15
+   ],
+   "by_task": {
+    "sql_filter": [
+     0.25555555555555554,
+     0.9055555555555556
+    ],
+    "sql_group": [
+     0.6277777777777778,
+     1.0
+    ],
+    "sql_join": [
+     0.4777777777777778,
+     1.0
+    ]
+   }
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "curriculum_grpo",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "accuracy": {
+    "n": 3,
+    "control": 0.4537037037037037,
+    "treated": 0.26851851851851855,
+    "diff": -0.1851851851851852,
+    "diffs": [
+     -0.12777777777777782,
+     -0.033333333333333326,
+     -0.39444444444444443
+    ],
+    "t": -1.712720513581109,
+    "p_t": 0.22889623090419337,
+    "ci95": [
+     -0.650402677606177,
+     0.2800323072358065
+    ],
+    "d": -0.9888396495626475,
+    "g": -0.5650512283215128,
+    "p_wilcoxon": 0.25,
+    "p_signflip": 0.25,
+    "min_p_wilcoxon": 0.25,
+    "p_t_holm": 0.22889623090419337
+   },
+   "val_loss": {
+    "n": 3,
+    "control": 0.08235515852769215,
+    "treated": 0.13183529948194822,
+    "diff": 0.04948014095425605,
+    "diffs": [
+     0.05656272694468498,
+     0.02703441604971886,
+     0.06484327986836433
+    ],
+    "t": 4.312142556606333,
+    "p_t": 0.04979631694054957,
+    "ci95": [
+     0.00010889203321678281,
+     0.09885138987529532
+    ],
+    "d": 2.4896166658407077,
+    "g": 1.4226380947661186,
+    "p_wilcoxon": 0.25,
+    "p_signflip": 0.25,
+    "min_p_wilcoxon": 0.25,
+    "p_t_holm": 0.05813362135062771
+   },
+   "bootstrap95": [
+    -0.37777777777777777,
+    -0.03148148148148148
+   ],
+   "items": 180,
+   "minutes": [
+    0.8833333333333333,
+    0.9633333333333333
+   ],
+   "by_task": {
+    "sql_filter": [
+     0.25555555555555554,
+     0.11666666666666665
+    ],
+    "sql_group": [
+     0.6277777777777778,
+     0.3277777777777778
+    ],
+    "sql_join": [
+     0.4777777777777778,
+     0.3611111111111111
+    ]
+   }
+  }
+ ],
+ "runs": [
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "baseline",
+   "seed": 0,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 29078,
+   "train_minutes": 0.88,
+   "device": "NVIDIA GeForce GTX 1080",
+   "val_loss": 0.08955133184790612,
+   "accuracy": 0.38333333333333336,
+   "eval_minutes": 0.11
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "baseline",
+   "seed": 1,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 29062,
+   "train_minutes": 0.88,
+   "device": "NVIDIA GeForce GTX 1080",
+   "val_loss": 0.09959853515028953,
+   "accuracy": 0.31666666666666665,
+   "eval_minutes": 0.1
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "baseline",
+   "seed": 2,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 28795,
+   "train_minutes": 0.89,
+   "device": "NVIDIA GeForce GTX 1080",
+   "val_loss": 0.05791560858488083,
+   "accuracy": 0.6611111111111111,
+   "eval_minutes": 0.11
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "curriculum_grpo",
+   "seed": 0,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 28974,
+   "train_minutes": 0.88,
+   "device": "NVIDIA GeForce GTX 1080",
+   "grpo": {
+    "steps": 4,
+    "minutes": 0.09,
+    "reward_first": 0.1125,
+    "reward_last": 0.13402777777777777
+   },
+   "val_loss": 0.1461140587925911,
+   "accuracy": 0.25555555555555554,
+   "eval_minutes": 0.11
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "curriculum_grpo",
+   "seed": 1,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 28948,
+   "train_minutes": 0.88,
+   "device": "NVIDIA GeForce GTX 1080",
+   "grpo": {
+    "steps": 4,
+    "minutes": 0.08,
+    "reward_first": 0.21875,
+    "reward_last": 0.30972222222222223
+   },
+   "val_loss": 0.1266329512000084,
+   "accuracy": 0.2833333333333333,
+   "eval_minutes": 0.11
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "curriculum_grpo",
+   "seed": 2,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 29233,
+   "train_minutes": 0.88,
+   "device": "NVIDIA GeForce GTX 1080",
+   "grpo": {
+    "steps": 4,
+    "minutes": 0.08,
+    "reward_first": 0.2777777777777778,
+    "reward_last": 0.30069444444444443
+   },
+   "val_loss": 0.12275888845324516,
+   "accuracy": 0.26666666666666666,
+   "eval_minutes": 0.11
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "muon_moe",
+   "seed": 0,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 22275,
+   "train_minutes": 1.15,
+   "device": "NVIDIA GeForce GTX 1080",
+   "val_loss": 0.013250631839036941,
+   "accuracy": 1.0,
+   "eval_minutes": 0.26
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "muon_moe",
+   "seed": 1,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 22318,
+   "train_minutes": 1.15,
+   "device": "NVIDIA GeForce GTX 1080",
+   "val_loss": 0.022373545821756123,
+   "accuracy": 0.9333333333333333,
+   "eval_minutes": 0.26
+  },
+  {
+   "niche": "sql_schema_copilots",
+   "arm": "muon_moe",
+   "seed": 2,
+   "plan": {
+    "steps": 250,
+    "batch": 12,
+    "grpo_steps": 4,
+    "eval_n": 60,
+    "val_batches": 10,
+    "estimate_minutes": 12.2,
+    "speed": {
+     "baseline": 29644,
+     "muon_moe": 24275,
+     "curriculum_grpo": 29644
+    }
+   },
+   "tokens_per_second": 22298,
+   "train_minutes": 1.15,
+   "device": "NVIDIA GeForce GTX 1080",
+   "val_loss": 0.01532845078036189,
+   "accuracy": 0.9722222222222222,
+   "eval_minutes": 0.26
+  }
+ ]
+}

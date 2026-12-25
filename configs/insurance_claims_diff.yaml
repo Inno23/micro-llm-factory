@@ -1,0 +1,67 @@
+# Compares two repair estimates line by line and reads adjuster notes
+#
+# The model lists differences only. Compute money totals in code.
+# Claim files hold personal data, so loading your own files is off. Get written permission before turning it on.
+# Output is a draft for a licensed adjuster. It must not approve, deny or price a claim.
+
+niche_name: insurance_claims_diff
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<ESTIMATE_A>"
+  - "<ESTIMATE_B>"
+  - "<CLAIM_NOTE>"
+  - "<JSON>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.0
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Matching lines by name while copying numbers exactly is hard, so it gets the longer run.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0015  # best AdamW range in the small Wave 1 sweep; use 0.0006 if training is unstable
+  min_learning_rate: 0.00015
+  warmup_steps: 80
+  max_steps: 900         # about 14 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 160000
+  allow_own_data: false   # JSONL files in data/raw/insurance_claims_diff/
+  eval_temperature: 0.0
+
+sample_eval_prompts:
+  - prompt: "<ESTIMATE_A>575 SQ roof shingles at 155.67\n135 SF carpet at 4.83\n272 EA window at 11.15<ESTIMATE_B>113 SF carpet at 4.83\n570 SQ roof shingles at 155.67\n272 EA window at 13.66"
+    expected: "<JSON>{\"unchanged\":0,\"changed\":[{\"item\":\"roof shingles\",\"field\":\"qty\",\"a\":575,\"b\":570},{\"item\":\"carpet\",\"field\":\"qty\",\"a\":135,\"b\":113},{\"item\":\"window\",\"field\":\"unit_price\",\"a\":\"11.15\",\"b\":\"13.66\"}],\"removed\":[],\"added\":[]}"
+  - prompt: "<ESTIMATE_A>insulation: 537SF x $11.65\ncrown molding: 711LF x $479.75\nroof shingles: 239SQ x $24.18\nlaminate flooring: 318SF x $4.24<ESTIMATE_B>crown molding: 711LF x $479.75\ninsulation: 537SF x $11.65\nroof shingles: 239SQ x $13.75\nlaminate flooring: 318SF x $4.24"
+    expected: "<JSON>{\"unchanged\":3,\"changed\":[{\"item\":\"roof shingles\",\"field\":\"unit_price\",\"a\":\"24.18\",\"b\":\"13.75\"}],\"removed\":[],\"added\":[]}"
+  - prompt: "<CLAIM_NOTE>clm# CL-560034\npolicy HO5412159\nDOL 5/21/2026\nhigh winds\naffected: living room, roof, bedroom\ninsured contacted"
+    expected: "<JSON>{\"claim_no\":\"CL-560034\",\"policy_no\":\"HO5412159\",\"loss_date\":\"2026-05-21\",\"cause\":\"wind\",\"areas\":[\"living room\",\"roof\",\"bedroom\"],\"deductible\":null,\"insured_contacted\":true}"
+  - prompt: "<CLAIM_NOTE>clm# CL-768664\nDOL 2/22/2024\nelectrical fire\naffected: living room\nded $1500\nspoke w/ insured"
+    expected: "<JSON>{\"claim_no\":\"CL-768664\",\"policy_no\":null,\"loss_date\":\"2024-02-22\",\"cause\":\"fire\",\"areas\":[\"living room\"],\"deductible\":1500,\"insured_contacted\":true}"

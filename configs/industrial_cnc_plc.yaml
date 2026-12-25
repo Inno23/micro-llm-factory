@@ -1,0 +1,68 @@
+# G-code checks and PLC fault log diagnostics for offline use
+#
+# Advisory only. Never connect the output to a machine or controller.
+# Fault codes are invented. Replace PLC_FAULTS with the plant's own documented table.
+
+niche_name: industrial_cnc_plc
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<GCODE>"
+  - "<PLC_FAULT>"
+  - "<DIAGNOSIS>"
+  - "<FIX>"
+  - "<SAFETY>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.05
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Few distinct diagnoses, so the run is shorter, with a little dropout.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0005
+  min_learning_rate: 0.00005
+  warmup_steps: 80
+  max_steps: 800         # about 12 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 100000
+  allow_own_data: true   # JSONL files in data/raw/industrial_cnc_plc/
+  eval_temperature: 0.0
+  real_examples: 5000   # for --source real or mixed, see data/real_sources.py
+
+sample_eval_prompts:
+  - prompt: "<PLC_FAULT>09:24:35 LINE9 STN4 FAULT E204 CNT=5"
+    expected: "<DIAGNOSIS>Line 9, station 4: motor overload tripped. Seen 5 times.<FIX>Check for a jam, then motor current and overload setting.<SAFETY>Qualified person only. Lock out and tag out before opening guards or panels."
+  - prompt: "<PLC_FAULT>00:38:10 LINE10 STN29 FAULT E633 CNT=9"
+    expected: "<DIAGNOSIS>Line 10, station 29: guard door open. Seen 9 times.<FIX>Close the guard and check the interlock switch.<SAFETY>Qualified person only. Lock out and tag out before opening guards or panels."
+  - prompt: "<GCODE>G21 G90 G17\nT24 M06\nS4700 M03\nG00 X46 Y190\nG43 H24 Z5\nG01 Z-16 F170\nG02 X56 Y190\nG00 Z5\nM05\nM30"
+    expected: "<DIAGNOSIS>G02 X56 Y190 has no arc center or radius.<FIX>Add I and J, or R, to the G02 line.<SAFETY>Simulate and dry run before cutting."
+  - prompt: "<GCODE>G21 G90 G17\nT9 M06\nS3700 M03\nG00 X125 Y19\nG43 H9 Z5\nG01 Z-8 F120\nG00 Z5\nM05\nM30"
+    expected: "<DIAGNOSIS>No problem found in the checked items: spindle, feed, tool length offset, arc center.<FIX>No change suggested.<SAFETY>Simulate and dry run before cutting."

@@ -1,0 +1,69 @@
+# Plain-English questions to read-only SQL for a given schema
+#
+# Accuracy means the query returns the same rows as a reference query on three random databases.
+# Always run generated SQL with a read-only database user. The schemas here have two tables and simple questions.
+
+niche_name: sql_schema_copilots
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<SCHEMA>"
+  - "<QUESTION>"
+  - "<SQL>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.0
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Column names must be copied from the schema, so it gets the longer run.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0015  # best AdamW range in the small Wave 1 sweep; use 0.0006 if training is unstable
+  min_learning_rate: 0.00015
+  warmup_steps: 80
+  max_steps: 900         # about 14 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 160000
+  allow_own_data: true   # JSONL files in data/raw/sql_schema_copilots/
+  eval_temperature: 0.0
+
+sample_eval_prompts:
+  - prompt: "<SCHEMA>CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT); CREATE TABLE orders (id INTEGER PRIMARY KEY, discount INTEGER, status TEXT, created_on DATE, customer_id INTEGER);<QUESTION>List the ids of orders with discount over 18."
+    expected: "<SQL>SELECT id FROM orders WHERE discount > 18;"
+  - prompt: "<SCHEMA>CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, brand TEXT, category TEXT); CREATE TABLE reviews (id INTEGER PRIMARY KEY, rating INTEGER, product_id INTEGER, logged_on DATE, state TEXT);<QUESTION>List the ids of reviews with rating over 90."
+    expected: "<SQL>SELECT id FROM reviews WHERE rating > 90;"
+  - prompt: "<SCHEMA>CREATE TABLE products (id INTEGER PRIMARY KEY, category TEXT, name TEXT); CREATE TABLE reviews (id INTEGER PRIMARY KEY, logged_on DATE, rating INTEGER, product_id INTEGER, status TEXT);<QUESTION>Show the highest rating per status."
+    expected: "<SQL>SELECT status, MAX(rating) FROM reviews GROUP BY status;"
+  - prompt: "<SCHEMA>CREATE TABLE products (id INTEGER PRIMARY KEY, brand TEXT, name TEXT); CREATE TABLE reviews (id INTEGER PRIMARY KEY, product_id INTEGER, status TEXT, rating INTEGER, created_on DATE);<QUESTION>Show the average rating per brand of products."
+    expected: "<SQL>SELECT p.brand, AVG(c.rating) FROM products p JOIN reviews c ON c.product_id = p.id GROUP BY p.brand;"
+  - prompt: "<SCHEMA>CREATE TABLE vehicles (id INTEGER PRIMARY KEY, name TEXT, type TEXT); CREATE TABLE trips (id INTEGER PRIMARY KEY, vehicle_id INTEGER, fuel_cost INTEGER, logged_on DATE, state TEXT);<QUESTION>Top 4 vehicles by total fuel_cost, highest first."
+    expected: "<SQL>SELECT p.name, SUM(c.fuel_cost) AS total FROM vehicles p JOIN trips c ON c.vehicle_id = p.id GROUP BY p.id ORDER BY total DESC, p.name LIMIT 4;"
+  - prompt: "<SCHEMA>CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, segment TEXT); CREATE TABLE orders (id INTEGER PRIMARY KEY, status TEXT, customer_id INTEGER, discount INTEGER, logged_on DATE);<QUESTION>Top 9 customers by total discount, highest first."
+    expected: "<SQL>SELECT p.name, SUM(c.discount) AS total FROM customers p JOIN orders c ON c.customer_id = p.id GROUP BY p.id ORDER BY total DESC, p.name LIMIT 9;"

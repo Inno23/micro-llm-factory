@@ -1,0 +1,73 @@
+# STEM equations, step-by-step solutions and Oops Owl style mistake-catching
+#
+# Check final answers with code before showing them to students.
+
+niche_name: edu_stem_tutor
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<PROBLEM>"
+  - "<STUDENT_WORK>"
+  - "<STEP>"
+  - "<OOPS_ERROR>"
+  - "<NO_ERROR>"
+  - "<FIX>"
+  - "<ANSWER>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.0
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Arithmetic is the hard part, so this gets the longest run the time budget allows.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0006
+  min_learning_rate: 0.00006
+  warmup_steps: 80
+  max_steps: 900         # about 14 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 240000
+  allow_own_data: true   # JSONL files in data/raw/edu_stem_tutor/
+  eval_temperature: 0.0
+  real_examples: 40000   # for --source real or mixed, see data/real_sources.py
+
+sample_eval_prompts:
+  - prompt: "<PROBLEM>Solve for x: 11x - 19 = -96"
+    expected: "<STEP>Add 19 on both sides: 11x = -77<STEP>Divide both sides by 11: x = -7<ANSWER>x = -7"
+  - prompt: "<PROBLEM>8x + 19 = 163<STUDENT_WORK>1) 8x = 144 2) x = 18"
+    expected: "<NO_ERROR>Both steps are correct.<ANSWER>x = 18"
+  - prompt: "<PROBLEM>Add: 10/11 + 1/7"
+    expected: "<STEP>Common denominator: 77<STEP>10/11 = 70/77 and 1/7 = 11/77<STEP>70 + 11 = 81, giving 81/77<ANSWER>81/77"
+  - prompt: "<PROBLEM>Differentiate: f(x) = 4x^6 + 1x + 10"
+    expected: "<STEP>Power rule: 4x^6 becomes 4 x 6 = 24, giving 24x^5<STEP>1x becomes 1, and the constant 10 becomes 0<ANSWER>f'(x) = 24x^5 + 1"
+  - prompt: "<PROBLEM>Solve by factoring: x^2 - 7x + 12 = 0"
+    expected: "<STEP>Find two numbers with product 12 and sum 7: 3 and 4<STEP>(x - 3)(x - 4) = 0<ANSWER>x = 3 or x = 4"
+  - prompt: "<PROBLEM>A train moves at 49 m/s for 32 s. Find the distance."
+    expected: "<STEP>Use d = vt<STEP>49 x 32 = 1568<ANSWER>1568 m"

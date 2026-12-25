@@ -1,0 +1,64 @@
+# K-5 puzzle sets for Puzzle Lab: math, grammar, state capitals, color-by-code grids
+#
+# Put data.validators.check_puzzle in front of the app and regenerate any set that is not 'correct'.
+# The model draws the eight shapes in data/generators.py. New pictures need new training examples.
+
+niche_name: sunny_owl_puzzles
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<GRADE>"
+  - "<PROBLEM>"
+  - "<ANSWER>"
+  - "<COLOR_KEY>"
+  - "<GRID>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.0
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Many right answers per prompt, so evaluation samples at a temperature and recomputes every answer.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0006
+  min_learning_rate: 0.00006
+  warmup_steps: 80
+  max_steps: 900         # about 14 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 160000
+  allow_own_data: true   # JSONL files in data/raw/sunny_owl_puzzles/
+  eval_temperature: 0.8
+
+sample_eval_prompts:
+  # No expected text: data.validators.check_puzzle recomputes every answer.
+  - prompt: "<GRADE>4<PROBLEM>math, 3 questions"
+  - prompt: "<GRADE>3<PROBLEM>grammar, find the noun, 5 questions"
+  - prompt: "<GRADE>4<PROBLEM>state capitals, 6 questions"
+  - prompt: "<GRADE>K<PROBLEM>color by code, smiley, 9x9"

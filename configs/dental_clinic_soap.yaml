@@ -1,0 +1,70 @@
+# Pediatric and general dental shorthand to structured SOAP notes
+#
+# Synthetic data only. Real charts are protected health information under HIPAA: don't train on them
+# without a signed agreement with the practice. That is why allow_own_data is false.
+# Every note and code is a draft for a licensed clinician to review and sign.
+# CDT procedure codes are left out because they are licensed by the American Dental Association.
+
+niche_name: dental_clinic_soap
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<CHART>"
+  - "<S>"
+  - "<O>"
+  - "<A>"
+  - "<P>"
+  - "<ICD_CODE>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.05
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# One narrow task, so the run is shorter, with a little dropout to limit memorization.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0005
+  min_learning_rate: 0.00005
+  warmup_steps: 80
+  max_steps: 800         # about 12 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 80000
+  allow_own_data: false   # JSONL files in data/raw/dental_clinic_soap/
+  eval_temperature: 0.0
+
+sample_eval_prompts:
+  - prompt: "<CHART>52yo M, recall, c/o pain w/ chewing, caries #18 MO, OH poor, prophy, fl varnish, tx plan resto #18"
+    expected: "<S>52-year-old male, recall visit. Pain when chewing.<O>Radiographs not documented. Caries on tooth 18, mesial-occlusal. Oral hygiene poor.<A>Dental caries, 1 tooth.<P>Prophylaxis completed. Fluoride varnish applied. Restore tooth 18.<ICD_CODE>K02.9"
+  - prompt: "<CHART>3yo F, recall, c/o sens to cold, no caries, prophy, fl varnish"
+    expected: "<S>3-year-old female, recall visit. Sensitivity to cold.<O>Radiographs not documented. No caries noted. Oral hygiene not documented.<A>No disease noted.<P>Prophylaxis completed. Fluoride varnish applied.<ICD_CODE>none suggested"
+  - prompt: "<CHART>4yo M, recall, no c/o, BWX taken, caries #J MO, caries #B O, OH poor, prophy, fl varnish, tx plan resto #J/#B"
+    expected: "<S>4-year-old male, recall visit. No complaints.<O>Bitewing radiographs taken. Caries on tooth J, mesial-occlusal. Caries on tooth B, occlusal. Oral hygiene poor.<A>Dental caries, 2 teeth.<P>Prophylaxis completed. Fluoride varnish applied. Restore tooth J. Restore tooth B.<ICD_CODE>K02.9"
+  - prompt: "<CHART>62yo M, recall, c/o pain w/ chewing, PA taken, no caries, OH poor, gen marg gingivitis, prophy, fl varnish"
+    expected: "<S>62-year-old male, recall visit. Pain when chewing.<O>Periapical radiograph taken. No caries noted. Oral hygiene poor. Generalized marginal gingivitis.<A>Gingivitis.<P>Prophylaxis completed. Fluoride varnish applied.<ICD_CODE>K05.10"

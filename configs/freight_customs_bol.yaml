@@ -1,0 +1,68 @@
+# Bills of lading and manifests to JSON, with HS code suggestions
+#
+# Synthetic data covers only 11 HS subheadings; --source real adds real customs rulings. A licensed customs broker must confirm any classification.
+# Check container numbers with data.generators.iso6346_check.
+
+niche_name: freight_customs_bol
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<BOL>"
+  - "<MANIFEST>"
+  - "<GOODS>"
+  - "<JSON>"
+  - "<HS_CODE>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.0
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Must copy container numbers exactly and return null for missing fields.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0006
+  min_learning_rate: 0.00006
+  warmup_steps: 80
+  max_steps: 850         # about 13 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 160000
+  allow_own_data: true   # JSONL files in data/raw/freight_customs_bol/
+  eval_temperature: 0.0
+  real_examples: 80000   # for --source real or mixed, see data/real_sources.py
+
+sample_eval_prompts:
+  - prompt: "<BOL>B/L BL404083\nShipper: Lumen Industrial\nCNEE: Fjord Distribution\nPOL Los Angeles POD Hamburg\ncntr HXNU9092805\n750 CTN smartphones\ngross wt 10208 kg"
+    expected: "<JSON>{\"bl_no\":\"BL404083\",\"shipper\":\"Lumen Industrial\",\"consignee\":\"Fjord Distribution\",\"pol\":\"USLAX\",\"pod\":\"DEHAM\",\"container\":\"HXNU9092805\",\"packages\":750,\"goods\":\"smartphones\",\"gross_kg\":10208}"
+  - prompt: "<BOL>B/L BL230095 // SHPR: Santa Rita Foods // Consignee: Granite Retail Inc // POL Santos POD Shanghai // cntr HEAU0471301 // 683 cartons wooden shelving units // gross wt 22757 kg"
+    expected: "<JSON>{\"bl_no\":\"BL230095\",\"shipper\":\"Santa Rita Foods\",\"consignee\":\"Granite Retail Inc\",\"pol\":\"BRSSZ\",\"pod\":\"CNSHA\",\"container\":\"HEAU0471301\",\"packages\":683,\"goods\":\"wooden shelving units\",\"gross_kg\":22757}"
+  - prompt: "<MANIFEST>SAWU8737113|314|cotton t-shirts, knitted|3902"
+    expected: "<JSON>{\"container\":\"SAWU8737113\",\"packages\":314,\"goods\":\"cotton t-shirts, knitted\",\"gross_kg\":3902,\"hs_code\":\"6109.10\"}"
+  - prompt: "<MANIFEST>KLSU0362851|891|plastic toys|13112"
+    expected: "<JSON>{\"container\":\"KLSU0362851\",\"packages\":891,\"goods\":\"plastic toys\",\"gross_kg\":13112,\"hs_code\":\"9503.00\"}"

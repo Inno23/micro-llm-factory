@@ -1,0 +1,70 @@
+# Messy invoices, SKU catalogs and inventory logs to JSON
+#
+# The model copies the stated total. Recompute the sum in code and flag any mismatch.
+
+niche_name: ecom_sku_logs
+vocab_size: 8192
+
+special_tokens:
+  - "<pad>"
+  - "<bos>"
+  - "<eos>"
+  - "<INVOICE>"
+  - "<INVENTORY_LOG>"
+  - "<SKU>"
+  - "<JSON>"
+
+model_params:            # 24.97M parameters
+  d_model: 384
+  n_layers: 6
+  n_heads: 6
+  n_kv_heads: 2
+  seq_len: 512
+  ffn_hidden: 2816       # with the usual 1024 this model would be 12.6M
+  dropout: 0.0
+  rope_theta: 10000.0
+  norm_eps: 0.00001
+  tie_embeddings: true
+
+# Copying SKUs and prices exactly is the hard part, so it gets a longer run.
+training_params:
+  amp_dtype: float16     # Pascal: bfloat16 is rejected by configs/schema.py
+  grad_scaler:
+    enabled: true
+    init_scale: 16384
+    growth_interval: 1000
+  attention_backend: mem_efficient   # or math; flash is always excluded
+  batch_size: 24         # fastest on the GTX 1080 probe: 26,760 tokens/s, 4.13 GB
+  grad_accum_steps: 2    # effective batch of 48
+  learning_rate: 0.0006
+  min_learning_rate: 0.00006
+  warmup_steps: 80
+  max_steps: 900         # about 14 min of training at the probed speed
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  loss_on: completion   # score only the answer, not the prompt
+  log_interval: 20
+  eval_interval: 100
+  eval_batches: 10
+  seed: 1337
+
+data:
+  synthetic_examples: 200000
+  allow_own_data: true   # JSONL files in data/raw/ecom_sku_logs/
+  eval_temperature: 0.0
+  real_examples: 60000   # for --source real or mixed, see data/real_sources.py
+
+sample_eval_prompts:
+  - prompt: "<INVOICE>Mesa Wholesale INVOICE #12766\n2024-05-13\nphone case (PC720-RED) - 58pcs - $4.53/unit\n2 x desk lamp [DL655-WHT] @ $52.53\n31 x notebook set [NS858-WHT] @ $43.71\nTOTAL $1722.81"
+    expected: "<JSON>{\"seller\":\"Mesa Wholesale\",\"invoice_no\":\"12766\",\"date\":\"2024-05-13\",\"items\":[{\"sku\":\"PC720-RED\",\"item\":\"phone case\",\"qty\":58,\"unit_price\":\"4.53\"},{\"sku\":\"DL655-WHT\",\"item\":\"desk lamp\",\"qty\":2,\"unit_price\":\"52.53\"},{\"sku\":\"NS858-WHT\",\"item\":\"notebook set\",\"qty\":31,\"unit_price\":\"43.71\"}],\"stated_total\":\"1722.81\"}"
+  - prompt: "<INVOICE>Pine & Post INVOICE #17261 | 04/26/2025 | 32 x steel water bottle [SWB357-BLK] @ $13.41 | TOTAL $429.12"
+    expected: "<JSON>{\"seller\":\"Pine & Post\",\"invoice_no\":\"17261\",\"date\":\"2025-04-26\",\"items\":[{\"sku\":\"SWB357-BLK\",\"item\":\"steel water bottle\",\"qty\":32,\"unit_price\":\"13.41\"}],\"stated_total\":\"429.12\"}"
+  - prompt: "<INVENTORY_LOG>00:35 came back 104 SWB366-RED bin C10 chk later"
+    expected: "<JSON>{\"action\":\"returned\",\"sku\":\"SWB366-RED\",\"qty\":104,\"bin\":\"C10\",\"time\":\"00:35\"}"
+  - prompt: "<INVENTORY_LOG>08:19 rtn 155 UCC213-BLK bin A12 chk later"
+    expected: "<JSON>{\"action\":\"returned\",\"sku\":\"UCC213-BLK\",\"qty\":155,\"bin\":\"A12\",\"time\":\"08:19\"}"
+  - prompt: "<SKU>CT639-WHT - white canvas tote - $60.22"
+    expected: "<JSON>{\"sku\":\"CT639-WHT\",\"item\":\"canvas tote\",\"color\":\"white\",\"size\":null,\"price\":\"60.22\"}"
+  - prompt: "<SKU>CTS271-GRN; sz M; $60.07; green cotton t-shirt"
+    expected: "<JSON>{\"sku\":\"CTS271-GRN\",\"item\":\"cotton t-shirt\",\"color\":\"green\",\"size\":\"M\",\"price\":\"60.07\"}"

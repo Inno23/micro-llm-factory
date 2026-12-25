@@ -1,0 +1,11 @@
+# Install PyTorch first:
+#   pip install "torch<2.15" --index-url https://download.pytorch.org/whl/cu126
+numpy
+tokenizers>=0.22,<1   # 1.0.0 has no training API
+pyyaml
+matplotlib
+scipy
+safetensors
+pyarrow
+huggingface_hub
+pytest
